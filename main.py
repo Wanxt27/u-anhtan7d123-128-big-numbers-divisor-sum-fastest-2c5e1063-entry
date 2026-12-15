@@ -1,22 +1,15 @@
 import os
-from math import gcd, isqrt
+from math import gcd, isqrt, prod
 
-# primes below 1000 by a tiny sieve
 _s = bytearray(b"\x01") * 1000
 for _i in range(2, 32):
     if _s[_i]:
         _s[_i * _i:: _i] = b"\x00" * len(_s[_i * _i:: _i])
 SMALL = [i for i in range(2, 1000) if _s[i]]
+PRIMORIAL = prod(SMALL)
 
 
 def prime(n):
-    if n < 2:
-        return False
-    for p in SMALL:
-        if p * p > n:
-            return True
-        if n % p == 0:
-            return n == p
     d, r = n - 1, 0
     while d % 2 == 0:
         d //= 2
@@ -36,11 +29,8 @@ def prime(n):
     return True
 
 
-def rho(n):
-    if n % 2 == 0:
-        return 2
-    y, c, m = n % 97 + 2, 1, 128
-    g = r = q = 1
+def rho(n, c):
+    y, g, r, q = n % 97 + 2, 1, 1, 1
     while g == 1:
         x, q = y, 1
         for _ in range(r):
@@ -48,15 +38,12 @@ def rho(n):
         k = 0
         while k < r and g == 1:
             ys = y
-            for _ in range(min(m, r - k)):
+            for _ in range(min(128, r - k)):
                 y = (y * y + c) % n
                 q = q * abs(x - y) % n
             g = gcd(q, n)
-            k += m
+            k += 128
         r *= 2
-        if r > 1 << 22:  # unlucky polynomial: restart with next c
-            c += 1
-            y, r, g = n % 89 + 2, 1, 1
     if g == n:
         g = 1
         while g == 1:
@@ -76,22 +63,23 @@ def factor(n, out):
         factor(s, out)
         factor(s, out)
         return
-    d = rho(n)
+    c, d = 1, n
+    while d == n:
+        d = rho(n, c)
+        c += 1
     factor(d, out)
     factor(n // d, out)
 
 
 def sigma(x):
-    f = {}
-    n = x
-    for p in SMALL:
-        if p * p > n:
-            break
-        while n % p == 0:
-            f[p] = f.get(p, 0) + 1
-            n //= p
-        if n == 1:
-            break
+    f, n = {}, x
+    if gcd(n, PRIMORIAL) > 1:
+        for p in SMALL:
+            while n % p == 0:
+                f[p] = f.get(p, 0) + 1
+                n //= p
+            if n == 1:
+                break
     if n > 1:
         factor(n, f)
     t = 1
@@ -108,13 +96,10 @@ def main():
         data = open(os.path.join(inp, name), "rb").read()
     except Exception:
         import sys
-        data = sys.stdin.buffer.read()
-        name = "stdin.in"
+        data, name = sys.stdin.buffer.read(), "stdin.in"
     nums = list(map(int, data.split()))
-    vals = nums[1:1 + nums[0]] if nums else []
-    cache = {}
-    lines = []
-    for x in vals:
+    cache, lines = {}, []
+    for x in nums[1:1 + nums[0]] if nums else []:
         if x not in cache:
             cache[x] = sigma(x)
         lines.append(str(cache[x]))
