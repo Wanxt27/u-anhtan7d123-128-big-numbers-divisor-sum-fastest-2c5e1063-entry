@@ -1,4 +1,4 @@
-import os
+import os, sys
 from math import gcd, isqrt, prod
 
 _s = bytearray(b"\x01") * 1000
@@ -95,7 +95,6 @@ def main():
         name = os.listdir(inp)[0]
         data = open(os.path.join(inp, name), "rb").read()
     except Exception:
-        import sys
         data, name = sys.stdin.buffer.read(), "stdin.in"
     nums = list(map(int, data.split()))
     cache, lines = {}, []
@@ -105,7 +104,6 @@ def main():
         lines.append(str(cache[x]))
     text = "\n".join(lines) + ("\n" if lines else "")
     if name == "stdin.in" and not os.path.isdir(out):
-        import sys
         sys.stdout.write(text)
     else:
         os.makedirs(out, exist_ok=True)
